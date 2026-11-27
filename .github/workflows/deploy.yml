@@ -1,6 +1,7 @@
 name: Deploy to Cloudflare Workers
 
-# 推送 main 即构建校验并部署到生产 Worker（服务名 edgetunnel，域名 edt2.liuyong.eu.org）。
+# 原设计：推送 main 即构建校验并部署到生产 Worker（服务名 edgetunnel）。
+# 2026-11-27 起已停用 push 触发，仅保留手动 workflow_dispatch。
 # 凭据与 secrets 存放在 GitHub 仓库 Secrets：CLOUDFLARE_API_TOKEN / ADMIN / KEY / UUID。
 #
 # 步骤顺序：先 Deploy，再自愈 secrets。原因（2026-09-19 实测）：
@@ -11,18 +12,12 @@ name: Deploy to Cloudflare Workers
 # OFF_LOG 在 Worker 上是 plain_text 变量（同名不能再建 secret，否则报 10053），
 # 由 wrangler.toml 的 keep_vars = true 保留，不纳入自愈。
 # 未配置 CLOUDFLARE_API_TOKEN 的 fork 自动跳过部署，只跑校验。
+#
+# 2026-11-27 停用 push 自动部署：收到第二次 Cloudflare 网络滥用举报
+# （Report ID bdb937524a71001c，对象 edgetunnel.2580411920.workers.dev），
+# 决定删除该 Worker。关闭 push 触发，避免后续提交把已下架的 Worker 重新部署回来。
+# 需要恢复自动部署时，把下面的 push 段改回来即可。
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'src/**'
-      - 'build.js'
-      - 'scripts/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - '_worker.js'
-      - 'wrangler.toml'
-      - '.github/workflows/**'
   workflow_dispatch:
 
 concurrency:
